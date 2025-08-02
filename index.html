@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pranjal Das - Snippets Database</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+        
+        :root {
+            --primary-color: #00ff88;
+            --secondary-color: #00ffff;
+            --bg-color: #0a0a0a;
+            --border-color: #003d1a;
+            --text-color: #bbbbbb;
+            --highlight-color: #ff00ff;
+            --modal-header-bg: rgba(40, 10, 40, 0.9);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg-color);
+            color: var(--primary-color);
+            overflow-x: hidden;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        /* --- BACKGROUND & HUD --- */
+        .cyber-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 20% 80%, rgba(0, 255, 136, 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255, 0, 136, 0.15) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(0, 136, 255, 0.15) 0%, transparent 50%), radial-gradient(circle at 60% 80%, rgba(255, 136, 0, 0.1) 0%, transparent 50%); animation: pulse 6s ease-in-out infinite alternate; }
+        .grid-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background-image: linear-gradient(rgba(0, 255, 136, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 136, 0.05) 1px, transparent 1px); background-size: 40px 40px; animation: gridMove 25s linear infinite; }
+        .hud-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+        .hud-corner { position: absolute; width: 100px; height: 100px; border: 2px solid rgba(0, 255, 136, 0.3); }
+        .hud-corner.top-left { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+        .hud-corner.top-right { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+        .hud-corner.bottom-left { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+        .hud-corner.bottom-right { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+        
+        @keyframes pulse { 0% { opacity: 0.7; } 100% { opacity: 1; } }
+        @keyframes gridMove { 0% { transform: translate(0, 0); } 100% { transform: translate(40px, 40px); } }
+
+        /* --- MAIN CONTAINER & TITLES --- */
+        .container { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; position: relative; z-index: 10; }
+        .page-title { font-family: 'Orbitron', monospace; font-size: clamp(2rem, 5vw, 2.5rem); font-weight: 700; color: var(--primary-color); text-align: center; margin-bottom: 15px; letter-spacing: 2px; text-shadow: 0 0 15px var(--primary-color), 0 0 25px var(--primary-color); }
+        .page-subtitle { font-size: 1rem; color: var(--text-color); margin-bottom: 60px; letter-spacing: 1px; opacity: 0.7; }
+
+        /* --- SNIPPET CARD GRID & STYLES --- */
+        .snippet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; width: 100%; max-width: 1400px; /* MODIFIED: Wider Grid */ margin: 0 auto; }
+        .snippet-card { background: #060a08; border: 2px solid var(--border-color); padding: 25px; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.3s ease; clip-path: polygon(15px 0, 100% 0, 100% 100%, 0 100%, 0 15px); min-height: 265px; /* MODIFIED: Height further reduced */ }
+        .snippet-card:hover { border-color: var(--secondary-color); transform: translateY(-5px); box-shadow: 0 0 20px rgba(0, 255, 255, 0.3); }
+        .snippet-card:nth-child(4) { grid-column: 1 / 2; }
+        .snippet-card-title { font-family: 'Orbitron', monospace; font-size: 1.2rem; color: var(--primary-color); margin-bottom: 15px; line-height: 1.4; text-transform: uppercase; }
+        
+        .code-preview {
+            background: rgba(0, 0, 0, 0.5); /* MODIFIED: Darker, semi-transparent black */
+            padding: 10px 0 10px 15px;
+            margin-bottom: 20px;
+            border: none;
+            border-left: 2px solid var(--primary-color);
+            box-shadow: none;
+            font-size: 13px;
+            color: var(--text-color);
+            white-space: pre;
+            overflow: hidden;
+            height: 90px;
+        }
+        
+        .view-code-btn { background: transparent; border: 2px solid var(--secondary-color); color: var(--secondary-color); padding: 10px 0; width: 150px; text-decoration: none; text-transform: uppercase; font-size: 14px; letter-spacing: 1px; cursor: pointer; transition: all 0.3s ease; text-align: center; box-shadow: 0 0 15px rgba(0, 255, 255, 0.5), inset 0 0 10px rgba(0, 255, 255, 0.3); }
+        .view-code-btn:hover { background: var(--secondary-color); color: var(--bg-color); box-shadow: 0 0 30px var(--secondary-color); }
+        
+        /* --- CODE MODAL STYLES --- */
+        .code-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.9); z-index: 3000; backdrop-filter: blur(10px); align-items: center; justify-content: center; padding: 20px; }
+        .code-modal.active { display: flex; animation: fadeIn 0.4s; }
+        .code-modal-content { background: #0c1a14; border: 2px solid var(--primary-color); box-shadow: 0 0 25px rgba(0, 255, 136, 0.5); width: 90%; max-width: 800px; height: 80vh; display: flex; flex-direction: column; clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px); }
+        .code-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px; background: var(--modal-header-bg); border-bottom: 2px solid var(--border-color); }
+        #modal-snippet-title { font-family: 'Orbitron'; font-size: 1.1rem; color: var(--primary-color); text-shadow: none; text-transform: uppercase; }
+        .modal-controls button { background: none; border: 1px solid; padding: 6px 10px; cursor: pointer; transition: all 0.3s; font-family: 'Share Tech Mono'; }
+        #modal-copy-btn { border-color: var(--highlight-color); color: var(--highlight-color); }
+        #modal-copy-btn:hover { background: var(--highlight-color); color: var(--bg-color); }
+        #modal-close-btn { border-color: #ff0044; color: #ff0044; margin-left: 10px; }
+        #modal-close-btn:hover { background: #ff0044; color: var(--bg-color); }
+        
+        #modal-code-area { flex-grow: 1; padding: 20px; overflow-y: auto; font-size: 14px; }
+        #modal-code-area pre, #modal-code-area code { white-space: pre-wrap; word-wrap: break-word; }
+        #modal-code-area::-webkit-scrollbar { width: 8px; }
+        #modal-code-area::-webkit-scrollbar-track { background: var(--border-color); }
+        #modal-code-area::-webkit-scrollbar-thumb { background-color: var(--primary-color); border-radius: 4px; }
+        .code-keyword { color: #ff00ff; } .code-string { color: #ffaa00; } .code-comment { color: #557766; } .code-function { color: #00ffff; }
+        
+        /* --- FOOTER --- */
+        .page-footer { margin-top: 60px; text-align: center; }
+        .back-link { display: inline-block; text-decoration: none; padding: 12px 25px; font-family: 'Orbitron', monospace; border: 2px solid #ff0088; color: #ff0088; background: rgba(255, 0, 136, 0.1); font-size: 16px; text-transform: uppercase; transition: all 0.3s ease; cursor: pointer; margin-bottom: 20px; }
+        .back-link:hover { background: #ff0088; color: var(--bg-color); box-shadow: 0 0 20px #ff0088; }
+        .copyright-notice { font-size: 12px; color: #00aa55; opacity: 0.7; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        @media (max-width: 1100px) {
+            .snippet-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+            .snippet-card:nth-child(4) { grid-column: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cyber-bg"></div>
+    <div class="grid-overlay"></div>
+    <div class="hud-overlay">
+        <div class="hud-corner top-left"></div>
+        <div class="hud-corner top-right"></div>
+        <div class="hud-corner bottom-left"></div>
+        <div class="hud-corner bottom-right"></div>
+    </div>
+    
+    <div class="container">
+        <h1 class="page-title">// SNIPPETS_DATABASE //</h1>
+        <p class="page-subtitle">// PROGRAMMING >> CYBERNETICS //</p>
+        
+        <div class="snippet-grid">
+            <div class="snippet-card">
+                <h3 class="snippet-card-title">Bluetooth Bulb<br>Controller</h3>
+                <pre class="code-preview"><code>// ESP32 Bluetooth Low Energy (BLE)
+#include
+#include</code></pre>
+                <a href="#" class="view-code-btn" onclick="openCodeModal('snippet-bt-bulb')">Access Code</a>
+            </div>
+            <div class="snippet-card">
+                <h3 class="snippet-card-title">2-Channel ESP32<br>Rover</h3>
+                <pre class="code-preview"><code>// Motor Control Pins
+#define MOTOR_A1 12
+#define MOTOR_A2 14</code></pre>
+                <a href="#" class="view-code-btn" onclick="openCodeModal('snippet-esp32-car')">Access Code</a>
+            </div>
+            <div class="snippet-card">
+                <h3 class="snippet-card-title">Quantum<br>Encryptor</h3>
+                <pre class="code-preview"><code>def quantum_key_exchange(bits):
+    # Simulate BB84 protocol
+    alice_bases = np.random.randint(2, size=?)</code></pre>
+                <a href="#" class="view-code-btn" onclick="openCodeModal('snippet-quantum')">Access Code</a>
+            </div>
+            <div class="snippet-card">
+                <h3 class="snippet-card-title">Neural Net<br>Trainer</h3>
+                <pre class="code-preview"><code>import tensorflow as tf
+model = tf.keras.models.Sequential([
+  tf.keras.layers.Dense(128</code></pre>
+                <a href="#" class="view-code-btn" onclick="openCodeModal('snippet-neural-net')">Access Code</a>
+            </div>
+        </div>
+        
+        <div class="page-footer">
+            <a href="https://iPranjalDas.github.io" class="back-link">Return to Mainframe</a>
+            <p class="copyright-notice">© 2025 Pranjal Das. All rights reserved.</p>
+        </div>
+    </div>
+
+    <!-- Code Modal -->
+    <div id="code-modal" class="code-modal">
+        <div class="code-modal-content">
+            <header class="code-modal-header">
+                <h3 id="modal-snippet-title"></h3>
+                <div class="modal-controls">
+                    <button id="modal-copy-btn">Copy Snippet</button>
+                    <button id="modal-close-btn" onclick="closeCodeModal()">×</button>
+                </div>
+            </header>
+            <div id="modal-code-area">
+                <pre><code id="modal-code-content"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Snippet Data Store -->
+    <div id="snippet-data-store" style="display: none;">
+        <div id="snippet-bt-bulb">
+            <pre><code><span class="code-comment">// Pranjal Das
+
+// ESP32 Bluetooth Bulb Controller - Full Code</span>
+#include <BLEDevice.h>
+#include <BLEUtils.h>
+#include <BLEServer.h>
+
+#define SERVICE_UUID        "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+#define CHARACTERISTIC_UUID "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+#define LED_PIN 2
+
+class MyCallbacks: public BLECharacteristicCallbacks {
+    void onWrite(BLECharacteristic *pCharacteristic) {
+        std::string value = pCharacteristic->getValue();
+        if (value.length() > 0) {
+            if(value[0] == '1'){ digitalWrite(LED_PIN, HIGH); }
+            else if(value[0] == '0'){ digitalWrite(LED_PIN, LOW); }
+        }
+    }
+};
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  BLEDevice::init("ESP32_Bulb");
+  BLEServer *pServer = BLEDevice::createServer();
+  BLEService *pService = pServer->createService(SERVICE_UUID);
+  BLECharacteristic *pCharacteristic = pService->createCharacteristic(
+                                         CHARACTERISTIC_UUID,
+                                         BLECharacteristic::PROPERTY_WRITE
+                                       );
+  pCharacteristic->setCallbacks(new MyCallbacks());
+  pService->start();
+  BLEAdvertising *pAdvertising = pServer->getAdvertising();
+  pAdvertising->start();
+}
+
+void loop() { }
+</code></pre>
+        </div>
+        <div id="snippet-esp32-car">
+            <pre><code><span class="code-comment">// Pranjal Das
+
+// 2-Channel ESP32 Rover Control - Full Code</span>
+#define MOTOR_A1 12
+#define MOTOR_A2 14
+#define MOTOR_B1 27
+#define MOTOR_B2 26
+
+void setup() {
+  pinMode(MOTOR_A1, OUTPUT);
+  pinMode(MOTOR_A2, OUTPUT);
+  pinMode(MOTOR_B1, OUTPUT);
+  pinMode(MOTOR_B2, OUTPUT);
+  Serial.begin(115200);
+}
+
+void moveForward() {
+  digitalWrite(MOTOR_A1, HIGH);
+  digitalWrite(MOTOR_A2, LOW);
+  digitalWrite(MOTOR_B1, HIGH);
+  digitalWrite(MOTOR_B2, LOW);
+}
+
+void stopMotors() {
+  digitalWrite(MOTOR_A1, LOW);
+  digitalWrite(MOTOR_A2, LOW);
+  digitalWrite(MOTOR_B1, LOW);
+  digitalWrite(MOTOR_B2, LOW);
+}
+
+void loop() {
+  Serial.println("Moving forward...");
+  moveForward();
+  delay(2000);
+  Serial.println("Stopping...");
+  stopMotors();
+  delay(2000);
+}
+</code></pre>
+        </div>
+         <div id="snippet-quantum">
+            <pre><code><span class="code-comment">// Pranjal Das
+
+# Quantum Encryptor Simulation (BB84)</span>
+import numpy as np
+
+def quantum_key_exchange(bits):
+    <span class="code-string">"""Simulates the BB84 quantum key distribution protocol."""</span>
+    # Alice prepares qubits
+    alice_bits = np.random.randint(2, size=bits)
+    alice_bases = np.random.randint(2, size=bits)
+    
+    # Bob measures qubits
+    bob_bases = np.random.randint(2, size=bits)
+    bob_results = []
+    
+    for i in range(bits):
+        if alice_bases[i] == bob_bases[i]:
+            bob_results.append(alice_bits[i])
+        else:
+            bob_results.append(np.random.randint(2))
+            
+    # Sifting: Alice and Bob compare bases
+    matching_bases = (alice_bases == bob_bases)
+    shared_key = alice_bits[matching_bases]
+    
+    return shared_key
+
+key = quantum_key_exchange(128)
+print(f<span class="code-string">"Generated Quantum Key (first 16 bits): {key[:16]}"</span>)
+</code></pre>
+        </div>
+        <div id="snippet-neural-net">
+            <pre><code><span class="code-comment">// Pranjal Das
+
+# Simple Neural Network Trainer using TensorFlow/Keras</span>
+import tensorflow as tf
+import numpy as np
+
+# Sample data: XOR problem
+X = np.array([[0,0], [0,1], [1,0], [1,1]], "float32")
+y = np.array([[0], [1], [1], [0]], "float32")
+
+# Build the model
+model = tf.keras.models.Sequential([
+  tf.keras.layers.Dense(16, activation='relu', input_shape=(2,)),
+  tf.keras.layers.Dense(1, activation='sigmoid')
+])
+
+# Compile the model
+model.compile(optimizer='adam',
+              loss='binary_crossentropy',
+              metrics=['accuracy'])
+
+# Train the model
+model.fit(X, y, epochs=1000, verbose=0)
+
+# Test the model
+predictions = model.predict(X)
+print("Model Predictions:")
+print(predictions)
+</code></pre>
+        </div>
+    </div>
+    
+    <script>
+        const codeModal = document.getElementById('code-modal');
+        const modalTitle = document.getElementById('modal-snippet-title');
+        const modalCodeContent = document.getElementById('modal-code-content');
+        const modalCopyBtn = document.getElementById('modal-copy-btn');
+        let currentSnippetId = null;
+
+        function openCodeModal(snippetId) {
+            currentSnippetId = snippetId;
+            const snippetCard = document.querySelector(`.view-code-btn[onclick*="${snippetId}"]`).parentElement;
+            const title = snippetCard.querySelector('.snippet-card-title').innerHTML.replace(/<br>/g, ' ');
+            const fullCodeHTML = document.querySelector(`#snippet-data-store #${snippetId}`).innerHTML;
+            
+            modalTitle.textContent = title;
+            modalCodeContent.innerHTML = fullCodeHTML;
+            codeModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeCodeModal() {
+            codeModal.classList.remove('active');
+            currentSnippetId = null;
+            document.body.style.overflow = 'auto';
+        }
+        
+        modalCopyBtn.addEventListener('click', () => {
+            if (!currentSnippetId) return;
+            const textToCopy = document.querySelector(`#snippet-data-store #${currentSnippetId}`).textContent;
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                modalCopyBtn.textContent = 'COPIED!';
+                setTimeout(() => { modalCopyBtn.textContent = 'Copy Snippet'; }, 2000);
+            });
+        });
+        
+        document.addEventListener('keydown', e => e.key === 'Escape' && closeCodeModal());
+    </script>
+</body>
+</html>
